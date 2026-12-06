@@ -31,7 +31,7 @@ extern bool isEvilTwinRunning;
 extern bool isReleasing;
 extern bool isVerifying;
 // Engine control
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════
 void applyPromiscuousFilter(bool probeOnly) {
   wifi_promiscuous_filter_t filter;
   filter.filter_mask = probeOnly
@@ -187,6 +187,25 @@ void startBeaconSpam() {
   setAttackMode(ATK_BEACON);
 }
 
+void startBeaconLab() {
+  if (!isWebRemoteRunning) {
+    radioSetMode(RADIO_AP);
+    restoreOriginalApMac();
+    WiFi.softAP("Lab_Init", "12345678", 1, 1); delay(300);
+  } else {
+    radioSetMode(RADIO_AP_STA);
+  }
+  esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
+  applyPromiscuousFilter(true);
+  esp_wifi_set_promiscuous_rx_cb(packetSniffer_cb);
+  esp_wifi_set_promiscuous(true);
+  resetPacketCounters();
+  labBeaconInit();
+  isBeaconRunning = true;
+  setAttackMode(ATK_BEACON_LAB);
+  Serial.println("[LAB] START SSID=Y2K_LAB BSSID=256 CH=1 DUR=60s");
+}
+
 void stopBeaconSpam() {
   isBeaconRunning = false;
   setAttackMode(ATK_IDLE);
@@ -216,7 +235,9 @@ void stopProbeSniffer() {
 }
 
 void startBTSpam() {
-  radioSetMode(RADIO_OFF);
+  if (!BLEDevice::getInitialized()) {
+    radioSetMode(RADIO_OFF); // WiFi off hanya saat pertama kali BLE di-init
+  }
   if (btSpamInit()) {
     isBTSpamRunning = true;
     setAttackMode(ATK_IDLE);
@@ -227,6 +248,10 @@ void stopBTSpam() {
   btSpamStop();
   isBTSpamRunning = false;
   resetWifiStateAfterAttack();
+  // BLE stack tidak bisa di-deinit bersih di core ini; reboot agar heap pulih.
+  Serial.println("[BLE] Restart untuk pulihkan heap...");
+  delay(200);
+  ESP.restart();
 }
 
 // ── CSA  [PATCH 2] ──
@@ -384,6 +409,7 @@ void stopAllAttacks() {
   if (isBTSpamRunning) stopBTSpam();
   if (isCSARunning) stopCSAAttack();
   if (isKarmaRunning) stopKarmaScan();
+  if (g_bleScanning) stopBLEScan();
   if (isEvilTwinRunning) {
     isEvilTwinRunning = false;
     isReleasing = false;

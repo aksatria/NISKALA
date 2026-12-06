@@ -1,8 +1,13 @@
-# Changelog
+﻿# Changelog
 
 Semua perubahan penting pada NISKALA.
 
-## v3.2 (unreleased)
+## v3.2.1
+- Publikasi factory merged image TTGO yang dapat di-flash pada offset `0x0`.
+- Otomasi GitHub Release sekarang menyertakan firmware, LittleFS, factory image, dan `SHA256SUMS.txt`.
+- Dokumentasi rilis menambahkan checksum perangkat dan panduan pemilihan file flash.
+
+## v3.2
 - Refactor besar `main.cpp` menjadi modul: `attack_control`, `web_handlers`, `config_store`, `target_store`, `script_runner`, `packet_monitor`, `oui`.
 - UI Web Remote dipindah ke LittleFS (`data/index.html`) + fallback firmware.
 - Packet Monitor: deteksi deauth/disassociate (menu TFT, CLI `pm`, API `/api/pm`).

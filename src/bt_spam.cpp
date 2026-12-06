@@ -1,5 +1,7 @@
 #include "bt_spam.h"
 #include <string.h>
+#include "esp_bt.h"
+#include "esp32-hal-bt.h"
 
 BLEServer*      g_bleServer = nullptr;
 BLEAdvertising* g_bleAdv    = nullptr;
@@ -97,14 +99,15 @@ size_t buildEddystoneUID(uint8_t* out, const uint8_t ns[10], const uint8_t inst[
 bool btSpamInit() {
   if (g_bleActive) return true;
 
-  BLEDevice::init("BT_Spam");
-  g_bleServer = BLEDevice::createServer();
-  g_bleAdv    = BLEDevice::getAdvertising();
+  if (!BLEDevice::getInitialized()) {
+    BLEDevice::init("BT_Spam");
+    BLEDevice::setPower(ESP_PWR_LVL_P9);  // TX power maksimum agar jangkauan luas
+  }
 
-  if (!g_bleServer || !g_bleAdv) {
-    BLEDevice::deinit(true);
-    g_bleServer = nullptr;
-    g_bleAdv    = nullptr;
+  if (!g_bleAdv) {
+    g_bleAdv = BLEDevice::getAdvertising();
+  }
+  if (!g_bleAdv) {
     return false;
   }
 
@@ -117,6 +120,7 @@ void btAdvertisePayload(const std::string& data) {
   g_bleAdv->stop();
   BLEAdvertisementData advData;
   advData.addData(data);
+  advData.setName("NISKALA");   // agar device terlihat di scanner (bila muat)
   g_bleAdv->setAdvertisementData(advData);
   g_bleAdv->setScanResponse(false);
   g_bleAdv->setMinInterval(0x20);
@@ -131,7 +135,7 @@ void btSpamTick() {
   static unsigned long lastRotate = 0;
   static uint8_t mode = 0;
 
-  if (millis() - lastRotate < 80) return;
+  if (millis() - lastRotate < 500) return;
   lastRotate = millis();
 
   std::string data;
@@ -192,11 +196,8 @@ void btSpamStop() {
   btStopFixed();
   if (g_bleAdv) {
     g_bleAdv->stop();
-    g_bleAdv = nullptr;
   }
-  if (g_bleActive) {
-    BLEDevice::deinit(true);
-    g_bleActive = false;
-    g_bleServer = nullptr;
-  }
+  g_bleActive = false;
+  // BLE stack & BT controller TIDAK di-deinit: deinit/init ulang di core ini
+  // rusak (btStart bisa hang). Cukup stop advertising, stack dibiarkan hidup.
 }

@@ -4,7 +4,7 @@
 
 ### Network Intrusion & Security Kit for Analysis, Learning & Assessment
 
-![Version](https://img.shields.io/badge/version-3.1-brightgreen)
+![Version](https://img.shields.io/badge/version-3.2-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-ESP32-blue)
 ![Framework](https://img.shields.io/badge/framework-Arduino-00979D)
 ![License](https://img.shields.io/badge/license-Educational-red)
@@ -28,7 +28,7 @@
 3. [Checklist: Apa yang Kamu Butuhkan](#3-checklist-apa-yang-kamu-butuhkan)
 4. [Instalasi dari Nol (Langkah demi Langkah)](#4-instalasi-dari-nol-langkah-demi-langkah)
 5. [Penggunaan Pertama Kali di Board](#5-penggunaan-pertama-kali-di-board)
-6. [Peta Menu (20 Modul)](#6-peta-menu-20-modul)
+6. [Peta Menu (22 Modul)](#6-peta-menu-22-modul)
 7. [Detail Lengkap Setiap Modul](#7-detail-lengkap-setiap-modul)
 8. [Contoh Kasus Nyata](#8-contoh-kasus-nyata)
 9. [Serial CLI (Lengkap)](#9-serial-cli-lengkap)
@@ -183,9 +183,9 @@ Board punya **2 tombol**:
 
 ---
 
-# 6. Peta Menu (20 Modul)
+# 6. Peta Menu (22 Modul)
 
-Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami:
+Menu utama NISKALA berisi 22 modul. Berikut pengelompokannya agar mudah dipahami:
 
 ### 🔍 Pemantauan & Intelijen (aman, hanya melihat)
 | Modul | Fungsi singkat |
@@ -195,6 +195,7 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 | CLIENT MONITOR | Melihat siapa saja yang terhubung ke WiFi tertentu. |
 | NETWORK RECON | Memetakan perangkat di jaringan (setelah terhubung). |
 | SMART ATTACK | Menganalisis target & memberi saran serangan. |
+| PACKET MONITOR | Mendeteksi deauth/disassoc di sekitar. |
 
 ### ⚔️ Serangan WiFi (uji keamanan jaringan sendiri)
 | Modul | Fungsi singkat |
@@ -205,6 +206,8 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 | BEACON SPAM | Menyiarkan banyak nama WiFi palsu. |
 | CSA ATTACK | Memaksa perangkat pindah channel. |
 | KARMA ATTACK | Menjawab panggilan perangkat agar terkoneksi. |
+| EAPOL CAPTURE | Merekam handshake WPA2 (M1-M4) + export pcap. |
+| PMKID ATTACK | Menangkap PMKID + handshake, export hashcat. |
 
 ### 🎭 Social Engineering (simulasi penipuan)
 | Modul | Fungsi singkat |
@@ -406,7 +409,7 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 
 **Contoh kasus:** Audit handshake WPA2 di lab.
 
-**Cara pakai:** Pilih `EAPOL CAPTURE` → scan → pilih AP. Hasil di layar, Web Remote `/api/eapol`, atau Cloud Sync.
+**Cara pakai:** Pilih `EAPOL CAPTURE` → scan → pilih AP. Hasil di layar, Web Remote `/api/eapol`, atau Cloud Sync. Raw handshake tersimpan sebagai `/eapol_capture.pcap` (unduh via `/api/eapol/pcap`).
 
 ### 7.18 SMART ATTACK
 **Apa fungsinya :** Menganalisis target otomatis (enkripsi, PMF, vendor) lalu menyarankan serangan terbaik.
@@ -422,6 +425,25 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 **Apa fungsinya :** Menyimpan daftar password WiFi untuk dipakai modul lain.
 
 **Cara pakai:** Pilih `AP WIFI` → tambah/hapus/list password.
+
+### 7.21 PMKID ATTACK
+**Apa fungsinya :** Menangkap PMKID (tanpa perlu client reconnect) dan handshake WPA2, lalu export ke format hashcat.
+
+**Contoh kasus:** Audit password WPA2 di lab tanpa menunggu perangkat reconnect.
+
+**Cara pakai:** Pilih `PMKID ATTACK` -> scan -> pilih AP. Board otomatis mengirim Association Request dan menangkap PMKID dari EAPOL M1.
+
+**Hasil:**
+- Layar: jumlah `PMKID`, `FULL` (handshake), `EAPOL`, `ASSOC`.
+- LittleFS: `/pmkid_capture.pcap`, `/pmkid.16800`, `/pmkid.22000`.
+- Web Remote: `/api/pmkid` (JSON), `/api/pmkid/export` (teks hash), `/api/pmkid/hash16800`, `/api/pmkid/hash22000`, `/api/pmkid/pcap`.
+- CLI: `pmkid <MAC>`, `pmkid stop`, `pmkid export`.
+
+**Crack (di laptop):**
+- `hashcat -m 16800 pmkid.16800 wordlist.txt`
+- `hashcat -m 22000 pmkid.22000 wordlist.txt`
+
+**Catatan:** PMKID hanya didapat jika AP mendukung PMKID caching dan membalas M1 dengan PMKID. AP WPA3/PMF-only umumnya tidak.
 
 </details>
 
@@ -481,6 +503,9 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 | `blespam` | Mulai Bluetooth Spam |
 | `blescan` | Mulai BLE Scan |
 | `deauth AA:BB:CC:DD:EE:FF` | Deauth target AP (MAC) |
+| `pmkid AA:BB:CC:DD:EE:FF` | Tangkap PMKID + handshake, export hashcat |
+| `pmkid stop` | Hentikan tangkapan PMKID |
+| `pmkid export` | Cetak hash PMKID (16800/22000) |
 | `client AA:BB:CC:DD:EE:FF` | Lihat klien terhubung ke AP |
 | `ble-raw 020106...` | Replay iklan BLE mentah (hex) |
 | `ble-ibeacon [major minor]` | Spoof iBeacon |
@@ -494,7 +519,7 @@ Menu utama NISKALA berisi 20 modul. Berikut pengelompokannya agar mudah dipahami
 | `export` | Cetak data hasil (JSON) |
 | `wardriving [stop]` | Mulai/hentikan Wardriving Web Remote (port 8080) |
 | `wigle <file.csv>` | Upload CSV tersimpan ke WiGLE.net |
-| `files` | Daftar file CSV tersimpan di LittleFS |
+| `files` | Daftar file CSV/PCAP/hash tersimpan di LittleFS |
 | `reboot` | Restart board |
 
 ### Contoh output `status`
@@ -521,9 +546,10 @@ Artinya: idle, 0 paket, heap 138KB, baterai 100%, suhu 90C, stack 3060 byte, cha
 - **MODE ATTACK** — Deauth / Evil Twin / Auth Flood / CSA.
 - **QUICK START** — Beacon, Global Deauth, Probe Sniff, BLE Spam, Karma.
 - **TELEMETRI** — heap, heap_min, stack, baterai, suhu, uptime, channel.
-- **EAPOL CAPTURE** — lihat M1-M4.
+- **EAPOL CAPTURE** — lihat M1-M4 + unduh pcap.
 - **EVENT LOG** — lihat riwayat kejadian.
 - **CONFIG ATTACK** — ubah burst/interval/reason + WiFi & URL sync.
+- **PMKID ATTACK** - tangkap PMKID + handshake, unduh hash/pcap.
 - **EXPORT** — download CSV Probe/Karma/Password.
 
 ### Token Web (opsional)
@@ -735,6 +761,7 @@ NISKALA/
 - [x] Deteksi PMF/WPA3 presisi.
 - [x] BLE Scan + MAC tracking.
 - [x] EAPOL capture M1-M4 + export.
+- [x] PMKID capture + export hashcat + pcap.
 - [x] Smart Attack profiling.
 - [x] Central Radio State Manager.
 - [x] Web Remote auth token.
@@ -759,7 +786,7 @@ use is strictly prohibited.
 
 <div align="center">
 
-**NISKALA v3.1** — *Being invisible doesn't mean being absent.*
+**NISKALA v3.2** — *Being invisible doesn't mean being absent.*
 
 ⚡ Dibuat untuk yang belajar, bukan untuk yang menyakiti ⚡
 

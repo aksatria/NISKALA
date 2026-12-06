@@ -1,5 +1,6 @@
 #include "wardriving.h"
 #include "oui.h"
+#include "state_machine.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
@@ -194,11 +195,25 @@ void wardrivingStop() {
 void wardrivingLoop() {
   if (!isWardrivingRunning) return;
 
+  // Jangan scan saat firmware sedang dipakai menu lain (scan/serangan).
+  // Ini mencegah konflik dengan WiFi.scanNetworks di modul lain:
+  // scan wardriving berjalan tiap 5 detik dan bisa membuat scan menu gagal
+  // (WIFI_SCAN_FAILED) atau hasilnya saling direbut.
+  if (currentState != MAIN_MENU) return;
+
   // Heartbeat: deteksi ghost connection agar resource ESP32 tidak habis.
   if (millis() - lastHeartbeat >= HEARTBEAT_MS) {
     lastHeartbeat = millis();
     wardWS.pingAll();
     wardWS.cleanupClients();
+  }
+
+  // Tanpa klien wardriving yang terhubung, scan background hanya membuang
+  // resource dan mengganggu scan menu/CLI. Scan hanya aktif saat ada klien.
+  if (wardWS.count() == 0) {
+    scanRunning = false;
+    lastScan = 0;
+    return;
   }
 
   // Mulai passive scan non-blocking.
@@ -223,6 +238,10 @@ void wardrivingLoop() {
         yield(); // hindari burst loop panjang yang memicu WDT
       }
       WiFi.scanDelete();
+      scanRunning = false;
+    } else if (n == WIFI_SCAN_FAILED) {
+      // Scan dibatalkan/gagal (mis. menu lain mengambil alih radio):
+      // reset flag agar wardriving bisa scan lagi nanti.
       scanRunning = false;
     }
   }

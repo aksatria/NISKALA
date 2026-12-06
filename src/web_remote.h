@@ -90,6 +90,10 @@ extern int readBatteryPercent();
 extern TaskHandle_t attackTaskHandle;
 extern String cfg_template_url;
 extern String buildEapolJson();
+extern String buildPmkidJson();
+extern String buildPmkidHashcat16800();
+extern String buildPmkidHashcat22000();
+extern bool isPmkidRunning;
 extern String buildTelemetryJson();
 extern String dumpEventLog();
 extern String buildSyncJson();
@@ -493,6 +497,99 @@ inline void setupWebRemote() {
     REQUIRE_WEB_AUTH();
     REQUIRE_WEB_MODE();
     server.send(200, "application/json", buildEapolJson());
+  });
+
+  // PMKID status/export
+  server.on("/api/pmkid", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    server.send(200, "application/json", buildPmkidJson());
+  });
+
+  server.on("/api/pmkid/export", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    String out = "# hashcat -m 16800\n" + buildPmkidHashcat16800() +
+                 "\n# hashcat -m 22000\n" + buildPmkidHashcat22000();
+    server.send(200, "text/plain", out);
+  });
+
+  server.on("/api/pmkid/pcap", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    if (!LittleFS.begin(false) && !LittleFS.begin(true)) {
+      server.send(500, "text/plain", "FS error");
+      return;
+    }
+    if (!LittleFS.exists("/pmkid_capture.pcap")) {
+      server.send(404, "text/plain", "no pcap yet");
+      return;
+    }
+    fs::File f = LittleFS.open("/pmkid_capture.pcap", "r");
+    if (!f) {
+      server.send(500, "text/plain", "open error");
+      return;
+    }
+    server.sendHeader("Content-Disposition", "attachment; filename=pmkid_capture.pcap");
+    server.streamFile(f, "application/octet-stream");
+    f.close();
+  });
+
+  server.on("/api/pmkid/hash16800", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    if (!LittleFS.begin(false) && !LittleFS.begin(true)) {
+      server.send(500, "text/plain", "FS error");
+      return;
+    }
+    if (!LittleFS.exists("/pmkid.16800")) {
+      server.send(404, "text/plain", "no file yet");
+      return;
+    }
+    fs::File f = LittleFS.open("/pmkid.16800", "r");
+    if (!f) { server.send(500, "text/plain", "open error"); return; }
+    server.sendHeader("Content-Disposition", "attachment; filename=pmkid.16800");
+    server.streamFile(f, "text/plain");
+    f.close();
+  });
+
+  server.on("/api/pmkid/hash22000", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    if (!LittleFS.begin(false) && !LittleFS.begin(true)) {
+      server.send(500, "text/plain", "FS error");
+      return;
+    }
+    if (!LittleFS.exists("/pmkid.22000")) {
+      server.send(404, "text/plain", "no file yet");
+      return;
+    }
+    fs::File f = LittleFS.open("/pmkid.22000", "r");
+    if (!f) { server.send(500, "text/plain", "open error"); return; }
+    server.sendHeader("Content-Disposition", "attachment; filename=pmkid.22000");
+    server.streamFile(f, "text/plain");
+    f.close();
+  });
+
+  server.on("/api/eapol/pcap", []() {
+    REQUIRE_WEB_AUTH();
+    REQUIRE_WEB_MODE();
+    if (!LittleFS.begin(false) && !LittleFS.begin(true)) {
+      server.send(500, "text/plain", "FS error");
+      return;
+    }
+    if (!LittleFS.exists("/eapol_capture.pcap")) {
+      server.send(404, "text/plain", "no pcap yet");
+      return;
+    }
+    fs::File f = LittleFS.open("/eapol_capture.pcap", "r");
+    if (!f) {
+      server.send(500, "text/plain", "open error");
+      return;
+    }
+    server.sendHeader("Content-Disposition", "attachment; filename=eapol_capture.pcap");
+    server.streamFile(f, "application/octet-stream");
+    f.close();
   });
 
   // Export semua log sebagai JSON

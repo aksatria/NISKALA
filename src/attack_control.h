@@ -21,6 +21,7 @@ void startGlobalDeauth();
 void stopGlobalDeauth();
 
 void startBeaconSpam();
+void startBeaconLab();
 void stopBeaconSpam();
 
 void startProbeSniffer();

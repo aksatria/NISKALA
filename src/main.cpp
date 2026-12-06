@@ -27,7 +27,7 @@ Preferences prefs;
 Preferences apPrefs;
 
 #include "pins.h"
-#define FW_VERSION "3.1"
+#define FW_VERSION "3.2"
 // Kredensial opsional dari src/secrets.h (file lokal, TIDAK di-commit).
 #if __has_include("secrets.h")
   #include "secrets.h"
@@ -54,6 +54,7 @@ State currentState = MAIN_MENU;
 #include "client_monitor.h"
 #include "cli.h"
 #include "eapol.h"
+#include "pmkid.h"
 #include "smart_attack.h"
 #include "allowlist.h"
 #include "config_store.h"
@@ -67,7 +68,7 @@ State currentState = MAIN_MENU;
 
 int menuSelection = 0;
 int menuScrollPos = 0;
-extern const int MENU_COUNT = 21;
+extern const int MENU_COUNT = 22;
 const char* menuItems[] = {
   "DEAUTH MANUAL",
   "EVIL TWIN",
@@ -89,7 +90,8 @@ const char* menuItems[] = {
   "AP WIFI",
   "EAPOL CAPTURE",
   "SMART ATTACK",
-  "PACKET MONITOR"
+  "PACKET MONITOR",
+  "PMKID ATTACK"
 };
 
 volatile AttackMode g_attackMode = ATK_IDLE;
@@ -212,6 +214,7 @@ int selectedIdx = 0;
 int g_scanPendingMenu = -1;
 int g_scanFrame = 0;
 unsigned long g_scanLastDraw = 0;
+int g_apScanRetry = 0;
 int apScrollPos = 0;
 
 int selectedTemplateIdx = 0;
@@ -291,6 +294,12 @@ void handleAPListNavigation() {
       if (currentState == AP_LIST_EAPOL) {
         currentState = EAPOL_CAPTURE_RUNNING;
         startEapolCapture();
+        while (btnBottomPressed()) delay(50);
+        return;
+      }
+      if (currentState == AP_LIST_PMKID) {
+        currentState = PMKID_CAPTURE_RUNNING;
+        startPmkidCapture();
         while (btnBottomPressed()) delay(50);
         return;
       }
@@ -451,12 +460,22 @@ void startApScan(int pendingMenu) {
   currentState = AP_SCANNING;
   tft.fillScreen(TFT_BLACK);
   drawScanAnimation(0);
+
+  // Bersihkan radio sebelum scan: matikan promiscuous, buang hasil scan
+  // lama, dan aktifkan STA. Kalau tidak, WiFi.scanNetworks bisa gagal
+  // (WIFI_SCAN_FAILED) dan menu terlihat "tidak bisa scan WiFi".
+  esp_wifi_set_promiscuous(false);
+  radioSetMode(RADIO_STA);
+  WiFi.scanDelete();
+  delay(30);
+
   WiFi.scanNetworks(true, true);
 }
 
 void apScanTick() {
   int n = WiFi.scanComplete();
   if (n >= 0) {
+    g_apScanRetry = 0;
     apCount = n;
     int menu = g_scanPendingMenu;
     g_scanPendingMenu = -1;
@@ -468,6 +487,7 @@ void apScanTick() {
     else if (menu == 16) { currentState = RECON_AP_SELECT; }
     else if (menu == 18) { currentState = AP_LIST_EAPOL; }
     else if (menu == 19) { currentState = AP_LIST_SMART; }
+    else if (menu == 21) { currentState = AP_LIST_PMKID; }
     else { currentState = MAIN_MENU; }
     selectedIdx = 0; apScrollPos = 0;
     if (apCount > 0) drawAPList();
@@ -478,11 +498,29 @@ void apScanTick() {
       drawMainMenu();
       currentState = MAIN_MENU;
     }
-  } else if (n == -2) {
-    apCount = 0;
-    g_scanPendingMenu = -1;
-    currentState = MAIN_MENU;
-    drawMainMenu();
+  } else if (n == WIFI_SCAN_FAILED) {
+    // Scan gagal biasanya karena radio masih dipakai modul lain, bukan board
+    // rusak. Coba ulang beberapa kali sebelum menyerah.
+    if (g_apScanRetry < 3) {
+      g_apScanRetry++;
+      delay(150);
+      WiFi.scanDelete();
+      WiFi.scanNetworks(true, true);
+    } else {
+      g_apScanRetry = 0;
+      apCount = 0;
+      g_scanPendingMenu = -1;
+      currentState = MAIN_MENU;
+      tft.fillScreen(TFT_BLACK);
+      drawHeader("SCAN GAGAL", TFT_RED);
+      tft.setTextFont(1);
+      tft.setTextColor(TFT_WHITE, TFT_BLACK);
+      tft.setCursor(10, 50);
+      tft.println("Radio WiFi sibuk/gagal.");
+      tft.println("Coba lagi atau reboot.");
+      delay(1200);
+      drawMainMenu();
+    }
   } else if (btnTopPressed() || btnBottomPressed()) {
     WiFi.scanDelete();
     apCount = -1;
@@ -507,6 +545,14 @@ void showDisclaimerFlow() {
       delay(50);
     }
     delay(300);
+
+    drawLegalDetailScreen(tft);
+    while (!btnTopPressed() && !btnBottomPressed()) {
+      if (Serial.available()) { while (Serial.available()) Serial.read(); break; } // bypass via serial
+      delay(50);
+    }
+    delay(300);
+
     drawConfirmationScreen(tft);
     bool cancelled = false;
     while (true) {
@@ -612,7 +658,7 @@ void loop() {
       delay(200);
       return;
     }
-    if (millis() - lastScreensaverDraw > 70) {
+    if (millis() - lastScreensaverDraw > 25) {
       drawButterflyScreensaver(screensaverFrame++);
       lastScreensaverDraw = millis();
     }
@@ -624,6 +670,7 @@ void loop() {
     screensaverFrame = 0;
     setBacklight(BL_DIM);
     drawButterflyScreensaver(0);
+    screensaverFrame = 1;  // hindari reset ganda
     return;
   }
   // ---- end screensaver ----
@@ -804,9 +851,8 @@ void loop() {
           startApScan(menuSelection);
           break;
         case 2:
-          currentState = BEACON_SPAM;
-          startBeaconSpam();
-          drawBeaconSpam(0);
+          currentState = BEACON_MODE_SELECT;
+          drawBeaconModeSelect();
           break;
         case 3:
           currentState = PROBE_SNIFF;
@@ -880,7 +926,26 @@ void loop() {
         case 20:
           currentState = PM_MONITOR;
           drawPacketMonitor();
-          break;      }
+          break;
+        case 21:
+          startApScan(21);
+          break;
+      }
+    }
+  }
+  else if (currentState == BEACON_MODE_SELECT) {
+    if (btnTopPressed()) {
+      delay(200);
+      g_beaconMode = (g_beaconMode + 1) % 5;
+      drawBeaconModeSelect();
+    }
+    if (btnBottomPressed()) {
+      delay(200);
+      stopAllAttacks();
+      currentState = BEACON_SPAM;
+      if (g_beaconMode == 3) startBeaconLab(); else startBeaconSpam();
+      while (btnBottomPressed()) delay(50);
+      drawBeaconSpam(0);
     }
   }
   else if (currentState == AP_SCANNING) {
@@ -893,6 +958,7 @@ void loop() {
            currentState == AP_LIST_CLIENT ||
            currentState == AP_LIST_EAPOL ||
            currentState == AP_LIST_SMART ||
+           currentState == AP_LIST_PMKID ||
            currentState == RECON_AP_SELECT) {
     handleAPListNavigation();
   }
@@ -944,7 +1010,14 @@ void loop() {
   }
   else if (currentState == BEACON_SPAM) {
     if (btnTopPressed() || btnBottomPressed()) {
-      delay(300); stopBeaconSpam(); currentState = MAIN_MENU; drawMainMenu();
+      delay(300); stopBeaconSpam();
+      if (g_beaconMode == 3) { currentState = BEACON_LAB_RESULT; drawLabBeaconResult(); }
+      else { currentState = MAIN_MENU; drawMainMenu(); }
+    }
+  }
+  else if (currentState == BEACON_LAB_RESULT) {
+    if (btnTopPressed() || btnBottomPressed()) {
+      delay(300); currentState = MAIN_MENU; drawMainMenu();
     }
   }
   else if (currentState == PROBE_SNIFF) {
@@ -1117,6 +1190,15 @@ void loop() {
     if (btnTopPressed() || btnBottomPressed()) {
       delay(200);
       stopEapolCapture();
+      currentState = MAIN_MENU;
+      drawMainMenu();
+    }
+  }
+  else if (currentState == PMKID_CAPTURE_RUNNING) {
+    pmkidCaptureTick();
+    if (btnTopPressed() || btnBottomPressed()) {
+      delay(200);
+      stopPmkidCapture();
       currentState = MAIN_MENU;
       drawMainMenu();
     }

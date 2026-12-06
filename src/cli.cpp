@@ -17,6 +17,7 @@
 #include "wardriving.h"
 #include "wigle_upload.h"
 #include "target_store.h"
+#include "pmkid.h"
 #include "script_runner.h"
 extern String g_lang;
 #include "packet_monitor.h"
@@ -79,12 +80,14 @@ void cliPrintHelp() {
     Serial.println("  apwifi add <SSID> <PASS> | list | del <idx>");
     Serial.println("  preset aggressive|normal|stealth");
     Serial.println("  target add <name> <MAC> [ch] | list | del <idx> | deauth <idx|name>");
-    Serial.println("  script \"<action>:<ms>,<action>:<ms>\"  (beacon|global|probe|karma|blespam|eapol)");
+    Serial.println("  pmkid <AA:BB:CC:DD:EE:FF> | stop | export   PMKID capture + hashcat export");
+    Serial.println("  eapol <AA:BB:CC:DD:EE:FF> | stop   EAPOL capture + pcap export");
+    Serial.println("  script \"<action>:<ms>,<action>:<ms>\"  (beacon|global|probe|karma|blespam|eapol|pmkid)");
     Serial.println("  pm [clear]   show/clear deauth detection log (packet monitor)");
     Serial.println("  lang id | lang en");
   Serial.println("  wardriving [stop]   mulai/hentikan Wardriving Web Remote");
   Serial.println("  wigle <file.csv>    upload CSV tersimpan ke WiGLE.net");
-    Serial.println("  files               list saved CSV files");
+    Serial.println("  files               list saved CSV/PCAP/hash files");
     Serial.println("  reboot");
     return;
   }
@@ -98,12 +101,14 @@ void cliPrintHelp() {
   Serial.println("  apwifi add <SSID> <PASS> | list | del <idx>");
   Serial.println("  preset aggressive|normal|stealth");
   Serial.println("  target add <name> <MAC> [ch] | list | del <idx> | deauth <idx|name>");
-  Serial.println("  script \"<aksi>:<ms>,<aksi>:<ms>\"  (beacon|global|probe|karma|blespam|eapol)");
+  Serial.println("  pmkid <AA:BB:CC:DD:EE:FF> | stop | export   tangkap PMKID + export hashcat");
+  Serial.println("  eapol <AA:BB:CC:DD:EE:FF> | stop   tangkap EAPOL + export pcap");
+  Serial.println("  script \"<aksi>:<ms>,<aksi>:<ms>\"  (beacon|global|probe|karma|blespam|eapol|pmkid)");
   Serial.println("  pm [clear]   tampilkan/hapus log deteksi deauth (packet monitor)");
   Serial.println("  lang id | lang en");
   Serial.println("  wardriving [stop]   mulai/hentikan Wardriving Web Remote");
   Serial.println("  wigle <file.csv>    upload CSV tersimpan ke WiGLE.net");
-  Serial.println("  files               daftar file CSV tersimpan di LittleFS");
+  Serial.println("  files               daftar file CSV/PCAP/hash tersimpan di LittleFS");
   Serial.println("  reboot");
 }
 
@@ -124,8 +129,17 @@ void processCliCommand(String line) {
     Serial.println(dumpEventLog());
   }
   else if (cmd == "scan") {
+    esp_wifi_set_promiscuous(false);
     radioSetMode(RADIO_STA);
+    WiFi.scanDelete();
+    delay(30);
     int n = WiFi.scanNetworks(false, true);
+    // Scan bisa gagal (-1/-2) bila radio masih dipakai modul lain; coba ulang.
+    for (int retry = 0; n < 0 && retry < 3; retry++) {
+      delay(200);
+      WiFi.scanDelete();
+      n = WiFi.scanNetworks(false, true);
+    }
     Serial.printf("[SCAN] %d AP\n", n);
     for (int i = 0; i < n && i < 20; i++) {
       Serial.printf("  %2d  ch=%2d  rssi=%4d  %s  %s\n", i,
@@ -232,6 +246,105 @@ void processCliCommand(String line) {
     Serial.printf("[CLI] Deauth target %02X:%02X:%02X:%02X:%02X:%02X ch=%d\n",
       mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], g_targetChannel);
     logEvent("CLI deauth %s", targetSSID.c_str());
+  }
+  else if (cmd == "pmkid") {
+    arg.trim();
+    arg.toLowerCase();
+    if (arg == "stop") {
+      if (isPmkidRunning) {
+        stopPmkidCapture();
+        currentState = MAIN_MENU;
+        drawMainMenu();
+        Serial.println("[PMKID] Capture berhenti");
+      } else {
+        Serial.println("[PMKID] Tidak berjalan");
+      }
+      return;
+    }
+    if (arg == "export") {
+      Serial.println(buildPmkidHashcat16800());
+      Serial.println(buildPmkidHashcat22000());
+      return;
+    }
+    uint8_t mac[6];
+    if (!macFromString(arg.c_str(), mac)) {
+      Serial.println("[PMKID] MAC tidak valid. Contoh: pmkid AA:BB:CC:DD:EE:FF | stop | export");
+      return;
+    }
+    memcpy(g_targetBSSID, mac, 6);
+    g_targetChannel = 1;
+    targetSSID = "CLI_PMKID";
+    esp_wifi_set_promiscuous(false);
+    radioSetMode(RADIO_STA);
+    WiFi.scanDelete();
+    delay(30);
+    int n = WiFi.scanNetworks(false, true);
+    for (int retry = 0; n < 0 && retry < 3; retry++) {
+      delay(200);
+      WiFi.scanDelete();
+      n = WiFi.scanNetworks(false, true);
+    }
+    for (int i = 0; i < n; i++) {
+      if (memcmp(WiFi.BSSID(i), mac, 6) == 0) {
+        g_targetChannel = WiFi.channel(i);
+        targetSSID = WiFi.SSID(i);
+        break;
+      }
+    }
+    WiFi.scanDelete();
+    stopAllAttacks();
+    currentState = PMKID_CAPTURE_RUNNING;
+    startPmkidCapture();
+    Serial.printf("[PMKID] Target %02X:%02X:%02X:%02X:%02X:%02X ch=%d\n",
+      mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], g_targetChannel);
+    logEvent("CLI pmkid %s", targetSSID.c_str());
+  }
+  else if (cmd == "eapol") {
+    arg.trim();
+    arg.toLowerCase();
+    if (arg == "stop") {
+      if (isEapolRunning) {
+        stopEapolCapture();
+        currentState = MAIN_MENU;
+        drawMainMenu();
+        Serial.println("[EAPOL] Capture berhenti");
+      } else {
+        Serial.println("[EAPOL] Tidak berjalan");
+      }
+      return;
+    }
+    uint8_t mac[6];
+    if (!macFromString(arg.c_str(), mac)) {
+      Serial.println("[EAPOL] MAC tidak valid. Contoh: eapol AA:BB:CC:DD:EE:FF | stop");
+      return;
+    }
+    memcpy(g_targetBSSID, mac, 6);
+    g_targetChannel = 1;
+    targetSSID = "CLI_EAPOL";
+    esp_wifi_set_promiscuous(false);
+    radioSetMode(RADIO_STA);
+    WiFi.scanDelete();
+    delay(30);
+    int n = WiFi.scanNetworks(false, true);
+    for (int retry = 0; n < 0 && retry < 3; retry++) {
+      delay(200);
+      WiFi.scanDelete();
+      n = WiFi.scanNetworks(false, true);
+    }
+    for (int i = 0; i < n; i++) {
+      if (memcmp(WiFi.BSSID(i), mac, 6) == 0) {
+        g_targetChannel = WiFi.channel(i);
+        targetSSID = WiFi.SSID(i);
+        break;
+      }
+    }
+    WiFi.scanDelete();
+    stopAllAttacks();
+    currentState = EAPOL_CAPTURE_RUNNING;
+    startEapolCapture();
+    Serial.printf("[EAPOL] Target %02X:%02X:%02X:%02X:%02X:%02X ch=%d\n",
+      mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], g_targetChannel);
+    logEvent("CLI eapol %s", targetSSID.c_str());
   }
   else if (cmd == "client") {
     uint8_t mac[6];
@@ -367,14 +480,15 @@ void processCliCommand(String line) {
       while (f) {
         String name = String(f.name());
         if (name.startsWith("/")) name = name.substring(1);
-        if (name.endsWith(".csv")) {
+        if (name.endsWith(".csv") || name.endsWith(".pcap") ||
+            name.endsWith(".16800") || name.endsWith(".22000")) {
           Serial.printf("  %s  (%u bytes)\n", name.c_str(), (unsigned)f.size());
           count++;
         }
         f = dir.openNextFile();
       }
     }
-    if (count == 0) Serial.println("[FILES] Tidak ada file CSV.");
+    if (count == 0) Serial.println("[FILES] Tidak ada file capture (CSV/PCAP/hash).");
   }
   else if (cmd == "wardriving") {
     arg.trim(); arg.toLowerCase();

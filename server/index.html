@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NISKALA — Network Intrusion &amp; Security Kit</title>
 <meta name="description" content="NISKALA adalah platform audit keamanan WiFi & Bluetooth berbasis ESP32 untuk laboratorium, edukasi, dan pengujian berizin.">
+<meta name="google-site-verification" content="TwDYHfbgWKmZnvVHqlGr4SZONdPgFJnjDNMJYsrVjOI">
 <meta name="theme-color" content="#070a0f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="NISKALA — Network Intrusion &amp; Security Kit">
@@ -384,7 +385,7 @@
       <a href="#software">Software</a>
       <a href="#cloud-status">Status</a>
       <a href="#timeline">Roadmap</a>
-      <a href="#faq">FAQ</a>
+      <a href="#security-contact">Lapor keamanan</a><a href="#faq">FAQ</a>
       <a class="nav-cta" href="view.php">Dashboard</a>
     </div>
   </div>
@@ -393,7 +394,7 @@
 <header id="top">
   <div class="wrap hero">
     <div class="hero-text">
-      <span class="badge anim"><span class="dot"></span> Firmware Keamanan Wireless · ESP32</span>
+      <span class="badge anim"><span class="dot"></span> Firmware Wireless v3.2 · ESP32</span>
       <h1 class="logo anim" style="animation-delay:.05s"><img src="assets/logo-horizontal.webp" alt="NISKALA" width="480" height="144" style="width:min(460px,100%);height:auto;display:block"></h1>
       <div class="tagline anim" style="animation-delay:.1s">Network Intrusion &amp; Security Kit</div>
       <p class="hero-desc anim" style="animation-delay:.15s">Platform audit keamanan <b>WiFi &amp; Bluetooth</b> berbasis ESP32. Dirancang untuk <b>laboratorium</b>, <b>edukasi</b>, dan <b>pengujian keamanan berizin</b>.</p>
@@ -402,7 +403,7 @@
         <a class="btn btn-ghost" href="https://github.com/aksatria/NISKALA" target="_blank" rel="noopener">Lihat di GitHub →</a>
       </div>
       <div class="stats anim" style="animation-delay:.28s">
-        <div class="stat"><b>20+</b><span>Modul</span></div>
+        <div class="stat"><b>22</b><span>Modul</span></div>
         <div class="stat"><b>2.4 GHz</b><span>WiFi + BLE</span></div>
         <div class="stat"><b>Web</b><span>Remote</span></div>
         <div class="stat"><b>Cloud</b><span>Sync</span></div>
@@ -502,6 +503,7 @@
       <div class="card anim" style="animation-delay:.08s"><div class="icon i-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M12 8v4M12 16h.01"/></svg></div><h3>Evil Twin &amp; Captive Portal</h3><p>Simulasi AP palsu dan portal login untuk pelatihan security awareness.</p></div>
       <div class="card anim" style="animation-delay:.12s"><div class="icon i-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7l10 10M17 7L7 17M4 4l4 4M20 4l-4 4M4 20l4-4M20 20l-4-4"/></svg></div><h3>BLE Scan &amp; Spam</h3><p>Memetakan perangkat Bluetooth dan menguji iklan BLE (Fast Pair, iBeacon, dll).</p></div>
       <div class="card anim" style="animation-delay:.16s"><div class="icon i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M21 12v6a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h11"/></svg></div><h3>EAPOL Capture</h3><p>Menangkap handshake WPA2 (M1–M4) untuk keperluan audit keamanan.</p></div>
+      <div class="card anim" style="animation-delay:.18s"><div class="icon i-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/></svg></div><h3>PMKID Capture</h3><p>Menangkap PMKID dan handshake WPA2, lalu mengekspor PCAP serta hash untuk audit.</p></div>
       <div class="card anim" style="animation-delay:.2s"><div class="icon i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div><h3>Network Recon</h3><p>Ping sweep, port scan, dan banner grabbing untuk memetakan jaringan internal.</p></div>
       <div class="card anim" style="animation-delay:.24s"><div class="icon i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>Web Remote</h3><p>Kendalikan perangkat dari browser HP/laptop melalui access point internal.</p></div>
       <div class="card anim" style="animation-delay:.28s"><div class="icon i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg></div><h3>Cloud Sync &amp; Dashboard</h3><p>Kirim hasil pengujian ke dashboard web untuk diakses dari mana saja.</p></div>
@@ -624,10 +626,10 @@
       </div>
     </div>
     <div class="hw-caps anim">
-      <div class="hw-cap"><b>WiFi Attack</b><p>Monitor mode, raw frame injection (deauth, beacon spam, auth flood), dan channel hopping 1&ndash;14.</p></div>
+      <div class="hw-cap"><b>WiFi Attack</b><p>Monitor mode, raw frame injection (deauth, beacon spam, auth flood), Beacon Lab, dan channel hopping 1&ndash;14.</p></div>
       <div class="hw-cap"><b>Bluetooth BLE</b><p>Scan &amp; tracking perangkat, advertisement spoofing (iBeacon, Eddystone, Fast Pair).</p></div>
       <div class="hw-cap"><b>Evil Twin &amp; Portal</b><p>Kloning AP + captive portal untuk simulasi phishing dan security awareness.</p></div>
-      <div class="hw-cap"><b>Remote &amp; Cloud</b><p>Kontrol dari browser via softAP, telemetry, dan sync hasil ke dashboard.</p></div>
+      <div class="hw-cap"><b>Remote &amp; Cloud</b><p>Kontrol browser via softAP, telemetry, Packet Monitor, PMKID, dan sync hasil ke dashboard.</p></div>
     </div>
     <div class="hw-gallery anim">
       <figure class="hw-item"><img src="assets/product/td-2.webp" alt="Ukuran T-Display" loading="lazy" width="900" height="660"><figcaption>Ukuran</figcaption></figure>
@@ -639,7 +641,7 @@
     </div>
   </div>
 </section>
-<section id="timeline"><div class="wrap"><div class="sec-head anim"><div class="kicker">Perjalanan project</div><h2>Dibangun bertahap, terus berkembang</h2><p>Perkembangan NISKALA dari prototype hingga firmware modular dengan observabilitas dan Cloud Sync.</p></div><div class="timeline"><div class="milestone anim"><div class="m-dot"></div><div><strong>v1.0 · Prototype</strong><span>Fondasi ESP32</span><p>UI dasar, tombol, WiFi scan, dan eksperimen radio awal.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v2.0 · Connected</strong><span>Web Remote &amp; BLE</span><p>Kontrol browser, BLE scan, dan modul tambahan.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v3.0 · Modular</strong><span>State &amp; Radio Manager</span><p>Engine terpisah dan transisi radio terpusat.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v3.1 · Observability</strong><span>Telemetry &amp; Cloud</span><p>Mutex, event log, EAPOL, Cloud Sync, dan stabilitas.</p></div></div></div></div></section>
+<section id="timeline"><div class="wrap"><div class="sec-head anim"><div class="kicker">Perjalanan project</div><h2>Dibangun bertahap, terus berkembang</h2><p>Perkembangan NISKALA dari prototype hingga firmware modular dengan observabilitas dan Cloud Sync.</p></div><div class="timeline"><div class="milestone anim"><div class="m-dot"></div><div><strong>v1.0 · Prototype</strong><span>Fondasi ESP32</span><p>UI dasar, tombol, WiFi scan, dan eksperimen radio awal.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v2.0 · Connected</strong><span>Web Remote &amp; BLE</span><p>Kontrol browser, BLE scan, dan modul tambahan.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v3.0 · Modular</strong><span>State &amp; Radio Manager</span><p>Engine terpisah dan transisi radio terpusat.</p></div></div><div class="milestone anim"><div class="m-dot"></div><div><strong>v3.2 · Field Tools</strong><span>PMKID &amp; Packet Monitor</span><p>PMKID capture, export PCAP/hash, Beacon Lab, dan observabilitas radio.</p></div></div></div></div></section>
 
 <section class="profile-section">
   <div class="wrap">
@@ -672,6 +674,17 @@
       <h3>Pantau hasil pengujian secara real-time</h3>
       <p>Dashboard cloud menampilkan data Probe Sniff, Karma, Password, dan BLE yang dikirim dari perangkat NISKALA.</p>
       <a class="btn btn-primary" href="view.php">Masuk ke Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section id="security-contact">
+  <div class="wrap">
+    <div class="sec-head anim"><div class="kicker">Keamanan</div><h2>Laporkan kerentanan secara privat.</h2><p>Jangan membuka issue publik untuk kerentanan yang belum diperbaiki. Sertakan versi firmware, langkah reproduksi, dan dampak tanpa data sensitif.</p></div>
+    <div class="cta-panel anim" style="padding:30px 24px">
+      <h3>Security reporting channel</h3>
+      <p>Gunakan GitHub Security Advisory untuk laporan privat. Jangan sertakan password, API key, data pribadi, atau data tangkapan nyata.</p>
+      <div class="cta" style="justify-content:center;margin-top:0"><a class="btn btn-primary" href="https://github.com/aksatria/NISKALA/security/advisories/new" target="_blank" rel="noopener">Kirim laporan privat</a><a class="btn btn-ghost" href="releases.html#security">Kebijakan keamanan</a></div>
     </div>
   </div>
 </section>
@@ -709,7 +722,7 @@
 <a class="back-top" href="#top" aria-label="Kembali ke atas">↑</a>
 
 </main>
-<footer class="site-footer"><div class="wrap"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/logo-horizontal.webp" alt="NISKALA" width="180" height="54" style="height:30px;width:auto;display:block"></div><p style="margin-top:8px">Platform audit WiFi &amp; BLE berbasis ESP32 untuk edukasi dan pengujian berizin.</p><div class="foot-tags"><span class="tag">v3.1</span><span class="tag">ESP32</span><span class="tag">Open Source</span></div></div><div><h3>Jelajahi</h3><a href="#features">Fitur</a><a href="#showcase">Tampilan perangkat</a><a href="#software">Software layer</a><a href="#timeline">Perjalanan project</a></div><div><h3>Resources</h3><a href="https://github.com/aksatria/NISKALA" target="_blank" rel="noopener">GitHub</a><a href="docs.html">Dokumentasi</a><a href="privacy.html">Privacy &amp; Authorized Use</a><a href="view.php">Cloud Dashboard</a><a href="#faq">FAQ</a></div></div><p class="foot-copy">&copy; 2024 NISKALA — Dibuat untuk belajar, bukan untuk menyakiti.</p></div></footer>
+<footer class="site-footer"><div class="wrap"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/logo-horizontal.webp" alt="NISKALA" width="180" height="54" style="height:30px;width:auto;display:block"></div><p style="margin-top:8px">Platform audit WiFi &amp; BLE berbasis ESP32 untuk edukasi dan pengujian berizin.</p><div class="foot-tags"><span class="tag">v3.2</span><span class="tag">ESP32</span><span class="tag">Open Source</span></div></div><div><h3>Jelajahi</h3><a href="#features">Fitur</a><a href="#showcase">Tampilan perangkat</a><a href="#software">Software layer</a><a href="#timeline">Perjalanan project</a></div><div><h3>Resources</h3><a href="https://github.com/aksatria/NISKALA" target="_blank" rel="noopener">GitHub</a><a href="docs.html">Dokumentasi</a><a href="releases.html">Rilis firmware</a><a href="privacy.html">Privacy &amp; Authorized Use</a><a href="#security-contact">Lapor keamanan</a><a href="#faq">FAQ</a></div></div><p class="foot-copy">&copy; 2026 NISKALA — Dibuat untuk belajar, bukan untuk menyakiti.</p></div></footer>
 
 <script>
   (function(){

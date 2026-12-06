@@ -66,6 +66,9 @@ void sortKarmaSSIDs() {
 }
 
 #if NISKALA_HAS_TFT
+#include "mochi_frames.h"
+#include "slogan_parts.h"
+
 void drawGlowText(String text, int x, int y, uint16_t mainColor, uint16_t glowColor) {
   tft.setTextColor(glowColor);
   tft.drawString(text, x+1, y); tft.drawString(text, x-1, y);
@@ -223,57 +226,64 @@ void drawAPList() {
 
   if (idx < apCount) {
     int rssi = WiFi.RSSI(idx);
-    drawSignalBars(120, 18, rssi, TFT_CYAN);
-
     String ssid = WiFi.SSID(idx);
     bool hidden = (ssid.length() == 0);
     if (hidden) ssid = "(HIDDEN)";
 
-    // Nama SSID dengan font besar (26px), pecah max 2 baris biar
-    // akhiran nama tetap terbaca tanpa terpotong.
-    tft.setTextFont(4);
-    String l1 = ssid, l2 = "";
-    if (tft.textWidth(ssid) > 220) {
-      int cut = ssid.length();
-      while (cut > 1 && tft.textWidth(ssid.substring(0, cut)) > 220) cut--;
-      int sp = ssid.lastIndexOf(' ', cut);
-      if (sp > 4) cut = sp;
-      l1 = ssid.substring(0, cut);
-      l2 = ssid.substring(cut);
-      while (l2.length() > 0 && tft.textWidth(l2) > 220) l2 = l2.substring(0, l2.length() - 1);
-    }
-
-    uint16_t col = hidden ? TFT_ORANGE : TFT_CYAN;
-    tft.setTextColor(col, TFT_BLACK);
-    if (l2.length() == 0) {
-      tft.setTextDatum(MC_DATUM);
-      tft.drawString(l1, 120, 62);
-      tft.setTextDatum(TL_DATUM);
-    } else {
-      tft.drawString(l1, 10, 44);
-      tft.drawString(l2, 10, 70);
-    }
-
     tft.setTextFont(1);
+    tft.setTextColor(TFT_CYAN, TFT_BLACK);
+    tft.drawString(String(idx + 1) + "/" + String(apCount), 8, 34);
+    tft.setTextDatum(TR_DATUM);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString("CH " + String(WiFi.channel(idx)) + "  " + String(rssi) + " dBm", 10, 98);
-
-    tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    tft.drawString(WiFi.BSSIDstr(idx), 10, 110);
-  } else {
-    drawBackIcon(28, 46, TFT_GREEN);
+    tft.drawString("CH " + String(WiFi.channel(idx)) + "   " + String(rssi) + " dBm", 232, 34);
+    tft.setTextDatum(TL_DATUM);
 
     tft.setTextFont(2);
-    tft.setTextColor(TFT_GREEN, TFT_BLACK);
-    tft.drawString("KEMBALI", 44, 42);
+    String shown = ssid;
+    while (shown.length() > 1 && tft.textWidth(shown, 2) > 188) {
+      shown = shown.substring(0, shown.length() - 1);
+    }
+    if (shown.length() < ssid.length()) {
+      while (shown.length() > 1 && tft.textWidth(shown + "...", 2) > 188) {
+        shown = shown.substring(0, shown.length() - 1);
+      }
+      shown += "...";
+    }
+    tft.setTextColor(hidden ? TFT_ORANGE : TFT_WHITE, TFT_BLACK);
+    tft.drawString(shown, 8, 52);
+
+    drawSignalBars(214, 59, rssi, TFT_GREEN);
 
     tft.setTextFont(1);
     tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    tft.drawString("ke menu utama", 44, 60);
+    tft.drawString(WiFi.BSSIDstr(idx), 8, 91);
+
+    const char* enc = "WPA2";
+    wifi_auth_mode_t auth = WiFi.encryptionType(idx);
+    if (auth == WIFI_AUTH_OPEN) enc = "OPEN";
+    else if (auth == WIFI_AUTH_WEP) enc = "WEP";
+    else if (auth == WIFI_AUTH_WPA_PSK) enc = "WPA";
+    else if (auth == WIFI_AUTH_WPA_WPA2_PSK) enc = "WPA/WPA2";
+    else if (auth == WIFI_AUTH_WPA2_ENTERPRISE) enc = "WPA2-EAP";
+    else if (auth == WIFI_AUTH_WPA3_PSK) enc = "WPA3";
+    else if (auth == WIFI_AUTH_WPA2_WPA3_PSK) enc = "WPA2/WPA3";
+    else if (auth == WIFI_AUTH_WPA3_ENT_192) enc = "WPA3-ENT";
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.setTextDatum(TR_DATUM);
+    tft.drawString(enc, 232, 91);
+    tft.setTextDatum(TL_DATUM);
+  } else {
+    drawBackIcon(28, 62, TFT_GREEN);
+    tft.setTextFont(2);
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.drawString("KEMBALI", 44, 52);
+    tft.setTextFont(1);
+    tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+    tft.drawString("ke menu utama", 44, 74);
   }
 
   tft.setTextDatum(TL_DATUM);
-  drawFooter("ATAS: Pilih | BAWAH: OK");
+  drawFooter("ATAS: Pilih | BAWAH: Ganti AP");
 }
 
 // ═══════════════════════════════════════════════
@@ -396,8 +406,86 @@ void drawGlobalDeauth(int frame) {
   drawFooter("TEKAN TOMBOL = STOP");
 }
 
+void drawBeaconModeSelect() {
+  tft.fillScreen(TFT_BLACK);
+  drawHeader("BEACON SPAM", TFT_PURPLE);
+
+  const char* names[5] = {"NORMAL", "BURST", "FLOOD", "LAB 2048", "SSID FLOOD"};
+  const char* desc[5] = {
+    "1 frame",
+    "3 frame",
+    "5 frame",
+    "2048 BSSID",
+    "2000 nama"
+  };
+
+  for (int i = 0; i < 5; i++) {
+    int y = 27 + i * 17;
+    bool sel = (i == g_beaconMode);
+    if (sel) tft.fillRect(6, y, 228, 15, TFT_DARKGREEN);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextFont(2);
+    tft.setTextColor(sel ? TFT_GREEN : TFT_WHITE, sel ? TFT_DARKGREEN : TFT_BLACK);
+    tft.drawString(names[i], 14, y + 7);
+    tft.setTextDatum(MR_DATUM);
+    tft.setTextFont(1);
+    tft.setTextColor(sel ? TFT_YELLOW : TFT_DARKGREY, sel ? TFT_DARKGREEN : TFT_BLACK);
+    tft.drawString(desc[i], 226, y + 8);
+  }
+
+  tft.setTextDatum(TL_DATUM);
+  drawFooter("ATAS: Pilih | BAWAH: Mulai");
+}
+
+void drawLabBeaconResult() {
+  tft.fillScreen(TFT_BLACK);
+  drawHeader("LAB RESULT", TFT_DARKGREEN);
+  tft.setTextFont(2);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(8, 30); tft.print("SSID : "); tft.setTextColor(TFT_GREEN, TFT_BLACK); tft.print(LAB_BEACON_SSID);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(8, 50); tft.print("BSSID: "); tft.setTextColor(TFT_YELLOW, TFT_BLACK); tft.print(LAB_BSSID_COUNT);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(8, 70); tft.print("Frames: "); tft.print(getLabFramesSent());
+  tft.setCursor(8, 90); tft.print("Clients: "); tft.setTextColor(TFT_CYAN, TFT_BLACK); tft.print(getLabClients());
+  drawFooter("ATAS/BAWAH = KEMBALI");
+}
+
 void drawBeaconSpam(int frame) {
   tft.fillScreen(TFT_BLACK);
+  if (g_beaconMode == 4) {
+    drawHeader("SSID FLOOD", TFT_MAGENTA);
+    tft.setTextFont(1);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setCursor(6, 29); tft.print("Pool: "); tft.print(SSID_FLOOD_COUNT); tft.print(" nama");
+    tft.setCursor(6, 41); tft.print("CH:1  (kunci)");
+    tft.setCursor(6, 53); tft.print("TX/s: "); tft.print(getSsidFloodFps());
+    tft.setCursor(118, 53); tft.print("Pkt:"); tft.print(getPacketsSent());
+    tft.setCursor(6, 65); tft.print("Err:"); tft.print(getTxErrors());
+    tft.setCursor(118, 65); tft.print("Heap:"); tft.print(ESP.getFreeHeap());
+    tft.setCursor(6, 89); tft.setTextColor(TFT_CYAN, TFT_BLACK);
+    tft.print("Menyiarkan Y2K_0001..2000");
+    drawFooter("TOMBOL = STOP");
+    return;
+  }
+  if (g_beaconMode == 3) {
+    drawHeader("LAB 2048", TFT_DARKGREEN);
+    tft.setTextFont(1);
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.setCursor(6, 29); tft.print("SSID: "); tft.print(LAB_BEACON_SSID);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setCursor(6, 41); tft.print("BSSID:2048 CH:1");
+    tft.setCursor(6, 53); tft.print("TX/s: "); tft.print(getLabFramesPerSec());
+    tft.setCursor(118, 53); tft.print("Frames:"); tft.print(getLabFramesSent());
+    tft.setCursor(6, 65); tft.print("Retry:"); tft.print(getLabRetries());
+    tft.setCursor(118, 65); tft.print("Drop:"); tft.print(getLabDrops());
+    tft.setCursor(6, 77); tft.print("Heap:"); tft.print(ESP.getFreeHeap());
+    tft.setCursor(6, 89); tft.setTextColor(TFT_CYAN, TFT_BLACK);
+    tft.print("Clients:"); tft.print(getLabClients());
+    tft.setCursor(118, 89); tft.print("Run:"); tft.print(labBeaconElapsedMs()/1000); tft.print("s");
+    drawFooter("TOMBOL = STOP");
+    return;
+  }
   drawHeader("BEACON SPAM", TFT_PURPLE);
   tft.setTextFont(2); tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(10, 30); tft.print("SSID pool: ");
@@ -405,6 +493,8 @@ void drawBeaconSpam(int frame) {
   tft.setCursor(10, 52); tft.setTextColor(TFT_WHITE, TFT_BLACK); tft.print("Beacon: ");
   tft.setTextColor(TFT_YELLOW, TFT_BLACK); tft.println(getPacketsSent());
   tft.setCursor(10, 74); tft.setTextColor(TFT_GREEN, TFT_BLACK);
+  tft.print("Mode: "); tft.print(beaconModeName());
+  tft.setCursor(10, 94); tft.setTextColor(TFT_PURPLE, TFT_BLACK);
   tft.print("Broadcasting");
   for (int i = 0; i < (frame % 4); i++) tft.print(".");
   int cx = 200, cy = 88;
@@ -879,61 +969,95 @@ void drawTiltedOrbit(int cx, int cy, int rx, int ry, float angle, uint16_t color
   }
 }
 
-void drawButterflyScreensaver(int frame) {
-  // Matrix digital rain — nuansa hacker, cocok dengan tema NISKALA.
-  const int COLS = 40;                 // 240px / 6px per char
-  const int ROWS = 16;                 // ~135px / 8px per char
-  static int head[COLS];               // baris kepala tetesan saat ini
-  static float speed[COLS];            // kecepatan jatuh per kolom
-  static int len[COLS];                // panjang ekor per kolom
-  static bool init = false;
+// ---------------------------------------------------------------------------
+// Niskala screensaver: original image-font slogan in a dark hacker palette.
+// The artwork stays as PROGMEM bitmap data; the slogan reveals left-to-right.
+// ---------------------------------------------------------------------------
+static const uint32_t NISKALA_TYPE_MS = 60;
+static const uint32_t NISKALA_HOLD_MS = 1800;
+static uint16_t niskalaVisibleColumns = TEXT_START_X;
+static uint32_t niskalaNextTypeMs = 0;
+static uint32_t niskalaHoldUntilMs = 0;
+static bool niskalaScreensaverStarted = false;
 
-  if (!init) {
-    for (int c = 0; c < COLS; c++) {
-      head[c] = random(-ROWS, 0);
-      speed[c] = 0.25f + (random(100) / 100.0f) * 0.85f;
-      len[c] = 3 + random(7);
+static const uint16_t NISKALA_BG = TFT_BLACK;
+static const uint16_t NISKALA_CAT = 0x03E0;       // dark green
+static const uint16_t NISKALA_TEXT = 0x07E0;      // bright green
+static const uint16_t NISKALA_CURSOR = TFT_GREENYELLOW;
+
+static void drawNiskalaBitmapPart(const uint8_t* bitmap, uint16_t xStart,
+                                  uint16_t xEnd, uint16_t color) {
+  const uint16_t begin = min<uint16_t>(xStart, SLOGAN_W);
+  const uint16_t end = min<uint16_t>(xEnd, SLOGAN_W);
+  if (begin >= end) return;
+
+  const int16_t imageX = (tft.width() - SLOGAN_W) / 2;
+  const int16_t imageY = (tft.height() - SLOGAN_H) / 2;
+  const uint16_t stride = SLOGAN_STRIDE;
+
+  for (uint16_t y = 0; y < SLOGAN_H; ++y) {
+    uint16_t x = begin;
+    while (x < end) {
+      const uint16_t byteIndex = static_cast<uint16_t>(y * stride + (x >> 3));
+      const uint8_t mask = static_cast<uint8_t>(1U << (7U - (x & 7U)));
+      if (!(pgm_read_byte(&bitmap[byteIndex]) & mask)) {
+        ++x;
+        continue;
+      }
+
+      const uint16_t runStart = x;
+      while (x < end) {
+        const uint16_t runByteIndex = static_cast<uint16_t>(y * stride + (x >> 3));
+        const uint8_t runMask = static_cast<uint8_t>(1U << (7U - (x & 7U)));
+        if (!(pgm_read_byte(&bitmap[runByteIndex]) & runMask)) break;
+        ++x;
+      }
+      tft.fillRect(imageX + runStart, imageY + y, x - runStart, 1, color);
     }
-    init = true;
   }
-
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextFont(1);
-
-  for (int c = 0; c < COLS; c++) {
-    // majukan kepala tetesan
-    head[c] += 1;
-    if ((int)(head[c] - speed[c] * ROWS) > ROWS + len[c]) {
-      head[c] = random(-ROWS, 0);
-      speed[c] = 0.25f + (random(100) / 100.0f) * 0.85f;
-      len[c] = 3 + random(7);
-    }
-
-    int x = c * 6;
-    for (int k = 0; k < len[c]; k++) {
-      int row = head[c] - k;
-      if (row < 0 || row >= ROWS) continue;
-      int y = row * 8 + 16;
-      uint16_t col;
-      if (k == 0) col = TFT_GREEN;                       // kepala terang
-      else if (k == 1) col = TFT_DARKGREEN;              // ekor dekat
-      else col = 0x0400;                                 // ekor jauh (hijau redup)
-      char ch = (random(100) < 20) ? (char)('0' + random(10))
-                                    : (char)('A' + random(26));
-      tft.setTextColor(col, TFT_BLACK);
-      tft.setCursor(x, y);
-      tft.print(ch);
-    }
-  }
-
-  // Footer status (tetap informatif)
-  tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-  tft.setCursor(4, 122);
-  tft.print("IDLE  BAT:");
-  tft.print(readBatteryPercent());
-  tft.print("%  H:");
-  tft.print(ESP.getFreeHeap());
 }
+
+static void drawNiskalaScreensaverFrame() {
+  tft.fillScreen(NISKALA_BG);
+  drawNiskalaBitmapPart(cat_bitmap, 0, TEXT_START_X, NISKALA_CAT);
+  drawNiskalaBitmapPart(text_bitmap, TEXT_START_X, niskalaVisibleColumns, NISKALA_TEXT);
+
+  const int16_t imageX = (tft.width() - SLOGAN_W) / 2;
+  const int16_t imageY = (tft.height() - SLOGAN_H) / 2;
+  const int16_t cursorX = imageX + static_cast<int16_t>(niskalaVisibleColumns);
+  if (cursorX >= imageX + TEXT_START_X && cursorX < tft.width()) {
+    tft.fillRect(cursorX, imageY + 25, 2, 18, NISKALA_CURSOR);
+  }
+}
+
+void drawButterflyScreensaver(int frame) {
+  const uint32_t now = millis();
+
+  if (frame == 0 || !niskalaScreensaverStarted) {
+    niskalaScreensaverStarted = true;
+    niskalaVisibleColumns = TEXT_START_X;
+    niskalaNextTypeMs = now;
+    niskalaHoldUntilMs = 0;
+    drawNiskalaScreensaverFrame();
+    return;
+  }
+
+  if (niskalaVisibleColumns < SLOGAN_W &&
+      static_cast<int32_t>(now - niskalaNextTypeMs) >= 0) {
+    ++niskalaVisibleColumns;
+    niskalaNextTypeMs = now + NISKALA_TYPE_MS;
+  } else if (niskalaVisibleColumns >= SLOGAN_W && niskalaHoldUntilMs == 0) {
+    niskalaHoldUntilMs = now + NISKALA_HOLD_MS;
+  } else if (niskalaHoldUntilMs != 0 &&
+             static_cast<int32_t>(now - niskalaHoldUntilMs) >= 0) {
+    niskalaVisibleColumns = TEXT_START_X;
+    niskalaNextTypeMs = now;
+    niskalaHoldUntilMs = 0;
+  }
+
+  drawNiskalaScreensaverFrame();
+}
+
 
 void drawPacketMonitor() {
   tft.fillScreen(TFT_BLACK);
@@ -996,6 +1120,8 @@ void drawEvilTwinModeSelect() {}
 void drawDeauthMenu() {}
 void drawAuthFlood(int) {}
 void drawGlobalDeauth(int) {}
+void drawBeaconModeSelect() {}
+void drawLabBeaconResult() {}
 void drawBeaconSpam(int) {}
 void drawProbeSniff(int) {}
 void drawBTSpam(int) {}

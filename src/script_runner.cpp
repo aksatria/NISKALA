@@ -1,6 +1,7 @@
 #include "script_runner.h"
 #include "attack_control.h"
 #include "eapol.h"
+#include "pmkid.h"
 #include "bt_spam.h"
 #include "state_machine.h"
 #include "web_remote.h"
@@ -12,6 +13,7 @@ static bool startAction(const String& a) {
   else if (a == "karma") startKarmaScan();
   else if (a == "blespam") startBTSpam();
   else if (a == "eapol") startEapolCapture();
+  else if (a == "pmkid") startPmkidCapture();
   else return false;
   return true;
 }
@@ -23,6 +25,7 @@ static void stopAction(const String& a) {
   else if (a == "karma") stopKarmaScan();
   else if (a == "blespam") stopBTSpam();
   else if (a == "eapol") stopEapolCapture();
+  else if (a == "pmkid") stopPmkidCapture();
 }
 
 bool runAttackScript(const String& script) {

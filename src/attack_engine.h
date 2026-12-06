@@ -17,6 +17,7 @@ extern int cfg_deauth_reason;
 extern int cfg_auth_burst;
 extern int cfg_hop_interval_ms;
 extern int cfg_beacon_hop_ms;
+extern int g_beaconMode; // 0=Normal, 1=Burst, 2=Flood, 3=Lab256
 
 enum AttackMode {
   ATK_IDLE = 0,
@@ -25,6 +26,7 @@ enum AttackMode {
   ATK_AUTH_FLOOD,
   ATK_EVIL_TWIN,
   ATK_BEACON,
+  ATK_BEACON_LAB,
   ATK_PROBE,
   ATK_KARMA,
   ATK_CSA,
@@ -89,6 +91,21 @@ void sendAuthFrame(const uint8_t* srcMAC, const uint8_t* bssid);
 void sendAuthFloodTick();
 void sendBeaconFrame(const char* ssid, const uint8_t* bssid, uint8_t ch, uint8_t akm = 0x02);
 void sendBeaconSpamTick();
+void ssidFloodTick();
+uint32_t getSsidFloodFps();
+const char* beaconModeName();
+extern const char* LAB_BEACON_SSID;
+#define LAB_BSSID_COUNT 2048
+#define SSID_FLOOD_COUNT 2000
+void labBeaconInit();
+void labBeaconTick();
+void labBeaconLogClient(const uint8_t* mac);
+unsigned long labBeaconElapsedMs();
+uint32_t getLabFramesSent();
+uint32_t getLabFramesPerSec();
+uint32_t getLabRetries();
+uint32_t getLabDrops();
+uint32_t getLabClients();
 void sendCSABeacon(const uint8_t* bssid, const char* ssid, uint8_t curCh, uint8_t newCh, uint8_t count);
 void sendCSAActionFrame(const uint8_t* dst, const uint8_t* bssid, uint8_t newCh, uint8_t count);
 void sendCSATick();

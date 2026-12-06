@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="google-site-verification" content="TwDYHfbgWKmZnvVHqlGr4SZONdPgFJnjDNMJYsrVjOI">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy &amp; Authorized Use — NISKALA</title>
 <meta name="description" content="Privacy dan kebijakan authorized use NISKALA.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
@@ -13,12 +14,12 @@
 <link rel="canonical" href="https://niskalasys.my.id/privacy.html">
 </head>
 <body>
-<nav class="site-nav"><div class="wrap nav-inner"><a class="brand" href="index.html">NIS<span>KALA</span></a><div class="nav-links"><a href="docs.html">Dokumentasi</a><a class="active" href="privacy.html">Privacy</a><a href="view.php">Dashboard</a><a href="https://github.com/aksatria/NISKALA" target="_blank" rel="noopener">GitHub</a></div></div></nav>
+<nav class="site-nav"><div class="wrap nav-inner"><a class="brand" href="index.html">NIS<span>KALA</span></a><div class="nav-links"><a href="docs.html">Dokumentasi</a><a href="releases.html">Rilis</a><a class="active" href="privacy.html">Privacy</a><a href="view.php">Dashboard</a><a href="https://github.com/aksatria/NISKALA" target="_blank" rel="noopener">GitHub</a></div></div></nav>
 <header class="hero"><div class="wrap"><div class="eyebrow"><i></i> Privacy &amp; Authorized Use</div><h1>Gunakan dengan <span>bertanggung jawab</span>.</h1><p>Ketentuan ringkas tentang data, Cloud Sync, dan penggunaan NISKALA pada jaringan yang memiliki izin.</p><div class="hero-actions"><a class="btn btn-primary" href="index.html">← Kembali ke landing page</a><a class="btn btn-ghost" href="docs.html">Baca dokumentasi</a></div></div></header>
 <main class="wrap content"><aside class="toc"><strong>Di halaman ini</strong><a href="#authorized">Authorized use</a><a href="#data">Data &amp; Cloud Sync</a><a href="#security">Keamanan</a><a href="#limits">Batasan</a></aside><article>
 <section id="authorized" class="section"><h2>Authorized use</h2><div class="privacy-box">NISKALA hanya boleh digunakan pada perangkat dan jaringan milik sendiri atau yang memiliki izin tertulis. Gunakan lab terisolasi untuk pengujian aktif.</div></section>
-<section id="data" class="section"><h2>Data &amp; Cloud Sync</h2><p>Cloud Sync mengirim ringkasan hasil pengujian ke endpoint hosting yang dikonfigurasi pemilik perangkat.</p><div class="data-grid"><div class="data-item"><strong>Data pengujian</strong><span>Probe, Karma, BLE, dan hasil modul yang dipilih.</span></div><div class="data-item"><strong>Lokasi penyimpanan</strong><span>Server hosting yang Anda konfigurasi sendiri.</span></div><div class="data-item"><strong>Kontrol pemilik</strong><span>API key dan dashboard harus dijaga pemilik.</span></div></div><div class="card"><p>Jangan mengirim password, API key, atau data pribadi tanpa dasar izin dan kebutuhan yang jelas. Gunakan `secrets.h` lokal dan jangan memasukkannya ke Git.</p></div></section>
+<section id="data" class="section"><h2>Data &amp; Cloud Sync</h2><p>Cloud Sync mengirim ringkasan hasil pengujian ke endpoint hosting yang dikonfigurasi pemilik perangkat.</p><div class="data-grid"><div class="data-item"><strong>Data pengujian</strong><span>Probe, Karma, BLE, EAPOL/PMKID (PCAP/hash), dan hasil modul yang dipilih.</span></div><div class="data-item"><strong>Lokasi penyimpanan</strong><span>Server hosting yang Anda konfigurasi sendiri.</span></div><div class="data-item"><strong>Kontrol pemilik</strong><span>API key dan dashboard harus dijaga pemilik.</span></div></div><div class="card"><p>Jangan mengirim password, API key, atau data pribadi tanpa dasar izin dan kebutuhan yang jelas. Gunakan `secrets.h` lokal dan jangan memasukkannya ke Git.</p></div></section>
 <section id="security" class="section"><h2>Keamanan operasional</h2><div class="card"><ul><li>Gunakan token Web Remote jika fitur autentikasi diaktifkan.</li><li>Lindungi API key Cloud Sync.</li><li>Batasi akses dashboard dan folder data.</li><li>Hapus data pengujian yang tidak lagi diperlukan.</li></ul></div></section>
 <section id="limits" class="section"><h2>Batasan penggunaan</h2><div class="warning">Dilarang mengganggu jaringan publik, menguji perangkat pihak lain tanpa izin, atau menggunakan data untuk merugikan orang lain.</div><div class="card"><ul><li>ESP32 hanya mendukung WiFi 2.4 GHz.</li><li>PMF/WPA3 dapat memblokir management frame tertentu.</li><li>WiFi dan BLE berbagi satu radio.</li><li>Hasil pengujian dipengaruhi kondisi radio, driver, dan perangkat target.</li></ul></div></section>
-</article></main><footer><div class="wrap">NISKALA v3.1 · <a href="index.html">Landing Page</a> · <a href="docs.html">Dokumentasi</a></div></footer>
+</article></main><footer><div class="wrap">NISKALA v3.2 · <a href="index.html">Landing Page</a> · <a href="docs.html">Dokumentasi</a></div></footer>
 </body></html>

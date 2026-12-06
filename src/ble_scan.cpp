@@ -3,6 +3,8 @@
 #include <BLEScan.h>
 #include <BLEAdvertisedDevice.h>
 #include <string.h>
+#include "esp_bt.h"
+#include "esp32-hal-bt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
 #include "ui_helpers.h"
@@ -102,7 +104,9 @@ void drawBleScan() {}
 #endif
 
 void startBLEScan() {
-  radioSetMode(RADIO_OFF);
+  if (!BLEDevice::getInitialized()) {
+    radioSetMode(RADIO_OFF); // WiFi off hanya saat pertama kali BLE di-init
+  }
   if (!BLEDevice::getInitialized()) BLEDevice::init("");
   g_bleScan = BLEDevice::getScan();
   g_bleScan->setAdvertisedDeviceCallbacks(&g_bleScanCB);
@@ -113,19 +117,24 @@ void startBLEScan() {
   g_bleScanCount = 0;
   portEXIT_CRITICAL(&g_bleScanMux);
   g_bleScanStart = millis();
-  g_bleScan->start(0, false);
+  g_bleScan->start(0, nullptr, false); // overload non-blocking (jangan start(0,false) yg blocking)
   g_bleScanning = true;
   Serial.println("[BLE] Scanner aktif");
   drawBleScan();
 }
 
 void stopBLEScan() {
-  if (g_bleScan) g_bleScan->stop();
+  if (g_bleScan) {
+    g_bleScan->stop();
+  }
   g_bleScanning = false;
-  BLEDevice::deinit(true);
-  g_bleScan = nullptr;
+  // BLE stack & BT controller TIDAK di-deinit (lihat bt_spam.cpp).
   resetWifiStateAfterAttack();
   Serial.println("[BLE] Scanner berhenti");
+  // Reboot agar heap pulih total (BLE stack tidak bisa di-deinit bersih).
+  Serial.println("[BLE] Restart untuk pulihkan heap...");
+  delay(200);
+  ESP.restart();
 }
 
 String buildBleJson() {

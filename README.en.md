@@ -4,7 +4,7 @@
 
 ### Network Intrusion & Security Kit for Analysis, Learning & Assessment
 
-![Version](https://img.shields.io/badge/version-3.1-brightgreen)
+![Version](https://img.shields.io/badge/version-3.2-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-ESP32-blue)
 ![Framework](https://img.shields.io/badge/framework-Arduino-00979D)
 ![License](https://img.shields.io/badge/license-Educational-red)
@@ -33,7 +33,7 @@ NISKALA is firmware for an **ESP32** board (e.g. TTGO T-Display with a small col
 
 ---
 
-## Features (20+ modules)
+## Features (22 modules)
 
 | Category | Modules |
 |---|---|
@@ -148,4 +148,4 @@ server/sync.php          cloud sync endpoint
 
 **Educational Use Only.** Provided "as-is" without warranty. See [LICENSE](LICENSE).
 
-**NISKALA v3.1** — *Being invisible doesn't mean being absent.*
+**NISKALA v3.2** — *Being invisible doesn't mean being absent.*

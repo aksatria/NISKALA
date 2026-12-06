@@ -1,4 +1,4 @@
-﻿# PlatformIO build output
+# PlatformIO build output
 .pio/
 
 # IDE/editor settings
@@ -26,6 +26,12 @@ Desktop.ini
 *.log
 *.tmp
 *.temp
+.tmp*
+*.pcap
+*.pcapng
+*.cap
+*.22000
+*.16800
 
 # Local secrets and environment files
 .env
@@ -34,10 +40,19 @@ Desktop.ini
 secrets.h
 credentials.h
 server/config.php
-
-# Codex/agent local files
-.agent/
+server/data/.login_*
+server/data/.rate_*
+server/data/*.json
 
 # Local screenshots
 shot_view.png
+dashboard-live.png
 
+# Codex/agent local files
+.agent/
+release-assets/
+tools/hashcat/
+tools/__pycache__/
+tools/wpa2_crack.py
+wordlists/
+server/downloads/
